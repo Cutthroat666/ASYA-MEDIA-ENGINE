@@ -4,11 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "asya-media-engine"
-version = "0.1.0"
-description = "Foundation for the ASYA MEDIA ENGINE media pipeline"
+version = "0.2.0"
+description = "Local photo and video inspection for ASYA MEDIA ENGINE"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["pydantic>=2.10,<3", "pydantic-settings>=2.7,<3", "tzdata>=2025.2"]
+dependencies = ["pydantic>=2.10,<3", "pydantic-settings>=2.7,<3", "tzdata>=2025.2", "pillow>=12.2,<13"]
+
+[project.scripts]
+asya-media = "asya_media_engine.cli:main"
 
 [dependency-groups]
 dev = ["mypy>=1.15,<2", "pytest>=8.3,<9", "ruff>=0.11,<1"]

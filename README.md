@@ -1,6 +1,6 @@
 # ASYA MEDIA ENGINE
 
-Проект обработки собственных фотографий и видео для вымышленного AI-аватара Asya Lanskaya. Phase 0 содержит устанавливаемый Python-пакет, модели, настройки, журналирование и интерфейсы. Команды обработки медиа и пользовательские интерфейсы появятся в следующих фазах.
+Проект обработки собственных фотографий и видео для вымышленного AI-аватара Asya Lanskaya. Media Inspector анализирует локальные фото и видео и выдаёт технический отчёт. Обработка, Telegram и Mini App запланированы на следующие фазы.
 
 ## Локальная проверка
 
@@ -31,10 +31,47 @@ uv run --locked ruff format --check
 uv run --locked mypy
 uv run --locked pytest
 uv build
-uv run --locked python -c "from asya_media_engine.config import Settings; print(Settings().model_dump_json())"
+uv run --locked asya-media doctor
 ```
 
-Для изменения настроек скопируйте `.env.example` в `.env` через `cp .env.example .env` на Linux или `Copy-Item .env.example .env` в PowerShell. Системные переменные `ASYA_*` имеют приоритет перед `.env`. Относительные пути считаются от рабочего каталога. Для проверок Phase 0 FFmpeg, FFprobe и ExifTool не требуются.
+Для изменения настроек скопируйте `.env.example` в `.env` через `cp .env.example .env` на Linux или `Copy-Item .env.example .env` в PowerShell. Системные переменные `ASYA_*` имеют приоритет перед `.env`. Относительные пути считаются от рабочего каталога. Для инспекции фото достаточно установленного пакета. Для видео и полного набора тестов нужны FFprobe и FFmpeg. ExifTool относится к Phase 2.
+
+## Установка FFmpeg и FFprobe
+
+На Ubuntu/Debian выполните `sudo apt-get update` и `sudo apt-get install ffmpeg`.
+В Windows установите сборку из [списка FFmpeg](https://ffmpeg.org/download.html#build-windows),
+добавьте каталог `bin` в PATH и откройте новый PowerShell. При наличии Chocolatey можно
+выполнить `choco install ffmpeg --yes`. Проверьте `ffmpeg -version` и `ffprobe -version`.
+Для создания тестовых видео сборка должна содержать кодировщики libx264, AAC и libvpx-vp9.
+
+## CLI
+
+```text
+uv run --locked asya-media doctor
+uv run --locked asya-media inspect "медиа/фото тест.jpg"
+uv run --locked asya-media inspect video.mp4 --deep
+uv run --locked asya-media inspect video.mp4 --json
+uv run --locked asya-media inspect video.mp4 --deep --output report.json
+```
+
+По умолчанию CLI печатает краткий текст. `--json` даёт полный JSON в stdout.
+`--output` создаёт новый UTF-8 JSON-файл и отказывается перезаписывать существующий.
+`doctor` проверяет Python 3.12, Pillow и его декодеры, FFmpeg, FFprobe, настройки и каталоги.
+Коды завершения: `0` при успехе, `2` для ошибки ввода, анализа, записи или аргументов,
+`3` для отсутствующего инструмента, недействительных настроек или неуспешного doctor.
+Обычные ошибки показывают машинный код и короткое описание без сырых сообщений декодеров.
+
+| Формат | Что проверено |
+|---|---|
+| JPEG, PNG, WebP, TIFF | Pillow. Фото с EXIF-поворотом, прозрачный PNG, APNG, ориентация TIFF |
+| MP4, MOV, WebM, MKV | FFprobe и FFmpeg. H.264, AAC, VP9, несколько аудиодорожек, видео без аудио |
+| HEIC | Поддержка отложена до проверки декодера |
+
+Максимальный размер по умолчанию — 500 000 000 байт. Разрешённые варианты расширений:
+`.jpg/.jpeg/.jpe`, `.png`, `.webp`, `.tif/.tiff`, `.mp4/.m4v`, `.mov`, `.webm`, `.mkv`.
+Возможности конкретных кодеков зависят от установленных сборок.
+Подробные ограничения и структура отчёта описаны в [ARCHITECTURE.md](ARCHITECTURE.md), а политика
+путей и конфиденциальности — в [SECURITY.md](SECURITY.md).
 
 ## Документация
 

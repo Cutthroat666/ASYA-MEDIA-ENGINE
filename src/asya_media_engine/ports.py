@@ -1,4 +1,4 @@
-"""Phase 0 contracts. Implementations belong to later phases."""
+"""Contracts for pipeline modules and their adapters."""
 
 from collections.abc import Sequence
 from datetime import datetime
@@ -8,9 +8,9 @@ from uuid import UUID
 
 from pydantic import JsonValue
 
+from .inspector.models import InspectionDepth, InspectionResult
 from .models import (
     EditorialProfile,
-    Inspection,
     MediaSource,
     ProcessingManifest,
     ProcessingPlan,
@@ -21,7 +21,9 @@ from .models import (
 
 
 class MediaInspector(Protocol):
-    def inspect(self, source: Path) -> Inspection: ...
+    def inspect(
+        self, source: Path, *, depth: InspectionDepth = InspectionDepth.FAST
+    ) -> InspectionResult: ...
 
 
 class MetadataEngine(Protocol):

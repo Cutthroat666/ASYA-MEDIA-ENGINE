@@ -17,3 +17,61 @@ Codex Cloud, Linux x86_64, CPython 3.12.14, Git 2.56.1, GitHub CLI 2.46.0, uv 0.
 Первичная сборка до создания Python-пакета остановилась на обнаружении пакета. После создания структуры тесты на ещё отсутствующие модули остановились на импорте. Первичная проверка типов отметила приватный аргумент тестового вызова Pydantic. Изоляция рабочим каталогом устранила зависимость тестов от локального `.env`.
 
 Windows предусмотрен в матрице GitHub Actions. Локальный запуск Windows, интеграция Telegram и обработка медиа в этом отчёте не проверялись.
+
+## Phase 1 — локальная проверка
+
+Codex Cloud Linux x86_64, Python 3.12.14, Pillow 12.3.0, FFmpeg и FFprobe 7.1.5.
+`uv sync --locked`, Ruff, Mypy, Pytest и сборка wheel/sdist прошли. Pytest выполнил
+40 тестов, включая семь Foundation. Интеграционные тесты генерируют медиа через Pillow
+и FFmpeg, вызывают реальные декодеры и проверяют хеши оригиналов до и после инспекции.
+CLI вручную проверен через `doctor`, `inspect --deep --json` для тестового H.264 MP4
+и `inspect --json` для RGBA PNG. Матрица CI выполняет эти проверки на Ubuntu и Windows.
+
+### Реальный JSON для синтетического PNG
+
+```json
+{
+  "schema_version": 1,
+  "kind": "photo",
+  "depth": "fast",
+  "file": {
+    "filename": "synthetic.png",
+    "extension": ".png",
+    "actual_format": "png",
+    "size_bytes": 80,
+    "sha256": "168f86be7f8027a9f865742c149c20906267e5b93c2c953c4979aeec25d87fd8"
+  },
+  "photo": {
+    "width": 32,
+    "height": 16,
+    "display_width": 32,
+    "display_height": 16,
+    "aspect_ratio": "2",
+    "color_mode": "RGBA",
+    "bit_depth": 8,
+    "has_alpha": true,
+    "exif_orientation": null,
+    "has_icc_profile": false,
+    "has_exif": false,
+    "has_xmp": false,
+    "creation_timestamp": null,
+    "is_animated": false,
+    "frame_count": 1,
+    "decoded_frames": 1
+  },
+  "video": null,
+  "metadata": {
+    "format_tags": {},
+    "stream_tags": {},
+    "technical": {},
+    "device": {},
+    "dates": {},
+    "gps": {},
+    "provenance": {}
+  },
+  "warnings": [],
+  "tools": {
+    "pillow": "12.3.0"
+  }
+}
+```
