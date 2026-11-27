@@ -61,7 +61,7 @@ def path_stat(path: Path) -> os.stat_result:
 
 def _open_source(path: Path) -> int:
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
-    if os.name == "nt":
+    if sys.platform == "win32":
         return os.open(path, flags)
     flags |= os.O_NOFOLLOW | os.O_NONBLOCK
     # Open each directory by descriptor so a checked component cannot redirect the read.
