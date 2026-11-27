@@ -41,7 +41,9 @@ uv run --locked asya-media doctor
 На Ubuntu/Debian выполните `sudo apt-get update` и `sudo apt-get install ffmpeg`.
 В Windows установите сборку из [списка FFmpeg](https://ffmpeg.org/download.html#build-windows),
 добавьте каталог `bin` в PATH и откройте новый PowerShell. При наличии Chocolatey можно
-выполнить `choco install ffmpeg --yes`. Проверьте `ffmpeg -version` и `ffprobe -version`.
+выполнить `choco install ffmpeg --yes`. Укажите в `ASYA_FFMPEG` и `ASYA_FFPROBE`
+пути к самим `.exe` в каталоге пакета Chocolatey, чтобы тайм-аут завершал декодер напрямую.
+Проверьте `ffmpeg -version` и `ffprobe -version`.
 Для создания тестовых видео сборка должна содержать кодировщики libx264, AAC и libvpx-vp9.
 
 ## CLI
