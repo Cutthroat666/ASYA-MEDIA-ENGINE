@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  media-inspector:
+  media-engine:
     strategy:
       fail-fast: false
       matrix:
@@ -36,6 +36,24 @@ jobs:
             Select-Object -First 1
           if (-not $ffmpeg) { throw 'FFmpeg package did not provide both binaries' }
           $ffmpeg.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Install ExifTool on Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          git clone --depth 1 --branch 13.64 https://github.com/exiftool/exiftool.git "$RUNNER_TEMP/exiftool"
+          test "$(git -C "$RUNNER_TEMP/exiftool" rev-parse HEAD)" = 3d7a0538324e9b04aa8930201b007009491321d2
+          echo "$RUNNER_TEMP/exiftool" >> "$GITHUB_PATH"
+      - name: Install ExifTool on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install exiftool --version=13.59.0 --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $tools = Join-Path $env:ChocolateyInstall 'lib/exiftool/tools'
+          $executable = Get-ChildItem -Path $tools -Recurse -Filter exiftool.exe -File |
+            Select-Object -First 1
+          if (-not $executable) { throw 'ExifTool package did not provide exiftool.exe' }
+          $executable.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - run: exiftool -ver
       - run: ffmpeg -version
       - run: ffprobe -version
       - run: python -m pip install uv==0.13.9
@@ -50,3 +68,6 @@ jobs:
           uv run --locked asya-media doctor
           ffmpeg -v error -f lavfi -i "color=s=32x24:r=5:d=0.4" -c:v libx264 smoke.mp4
           uv run --locked asya-media inspect smoke.mp4 --deep --json
+          uv run --locked asya-media metadata inspect smoke.mp4 --short --json
+          uv run --locked asya-media metadata edit smoke.mp4 --title "Smoke fixture" --output verified.mp4 --short --json
+          uv run --locked asya-media metadata diff smoke.mp4 verified.mp4 --short --json

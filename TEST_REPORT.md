@@ -80,3 +80,67 @@ CLI вручную проверен через `doctor`, `inspect --deep --json`
 и пытался анализировать POSIX-флаги. Ошибку воспроизвели через `mypy --platform win32`
 и исправили явной проверкой `sys.platform`. Проверки и тесты для обеих платформ
 сохранены.
+
+## Phase 2
+
+До изменений прошли 40 тестов Foundation и Media Inspector. Локальное окружение:
+Python 3.12.14, Pillow 12.3.0, FFmpeg и FFprobe 7.1.5, ExifTool 13.64.
+В проверку вошли Ruff, Mypy, Pytest, сборка, `doctor` и локальные CLI-сценарии.
+Тестовые файлы сгенерированы Pillow и FFmpeg. ExifTool применяется к синтетическим
+образцам, в тестах отказа дополнительно моделируются тайм-аут и конфликт пути.
+
+Для JPEG проверены SHA-256 исходника, декодированных пикселей и ICC, ориентация,
+сохранение авторских прав и происхождения. Для MP4 и MOV проверены SHA-256 исходных
+файлов, закодированных видео и аудио, extradata кодеков и технические параметры.
+Также проверены неподдерживаемая запись, отказ при признаке C2PA, очистка временных
+копий и запрет публикации при провале readback.
+
+### Сокращённый отчёт CLI, синтетический JPEG
+
+```json
+{
+  "format": "jpeg",
+  "exiftool_version": "13.64",
+  "provenance": "declared",
+  "tag_counts": {
+    "technical": 13,
+    "unknown": 3,
+    "copyright": 1,
+    "provenance": 1
+  },
+  "warnings": []
+}
+```
+
+### Фрагмент фактического metadata diff
+
+```json
+[
+  {
+    "group": {
+      "source": "exiftool",
+      "name": "XMP:XMP-dc"
+    },
+    "name": "Creator",
+    "category": "author",
+    "previous": null,
+    "new": [
+      "Asya Lanskaya"
+    ],
+    "operation": "added",
+    "verification": "observed"
+  },
+  {
+    "group": {
+      "source": "exiftool",
+      "name": "XMP:XMP-dc"
+    },
+    "name": "Description",
+    "category": "editorial",
+    "previous": null,
+    "new": "Synthetic portrait",
+    "operation": "added",
+    "verification": "observed"
+  }
+]
+```

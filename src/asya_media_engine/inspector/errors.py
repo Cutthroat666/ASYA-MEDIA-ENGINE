@@ -17,6 +17,11 @@ class ErrorCode(StrEnum):
     RESOURCE_LIMIT_EXCEEDED = "resource_limit_exceeded"
     OUTPUT_ERROR = "output_error"
     INVALID_CONFIGURATION = "invalid_configuration"
+    INVALID_TOOL_OUTPUT = "invalid_tool_output"
+    UNSUPPORTED_OPERATION = "unsupported_operation"
+    PROVENANCE_PROTECTED = "provenance_protected"
+    METADATA_WRITE_FAILED = "metadata_write_failed"
+    VERIFICATION_FAILED = "verification_failed"
 
 
 class InspectionError(Exception):
