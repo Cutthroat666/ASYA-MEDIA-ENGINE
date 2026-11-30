@@ -19,3 +19,13 @@ class Settings(BaseSettings):
     ffmpeg: str = "ffmpeg"
     ffprobe: str = "ffprobe"
     exiftool: str = "exiftool"
+    inspection_root: Path | None = None
+    deep_timeout_seconds: PositiveInt = 300
+    tool_output_bytes: PositiveInt = 4_194_304
+    tool_max_alloc_bytes: PositiveInt = 134_217_728
+    max_image_dimension: PositiveInt = 16_384
+    max_image_pixels: PositiveInt = 40_000_000
+    max_image_frames: PositiveInt = 256
+    max_decoded_image_pixels: PositiveInt = 120_000_000
+    max_video_pixels: PositiveInt = 40_000_000
+    max_media_streams: PositiveInt = 32
