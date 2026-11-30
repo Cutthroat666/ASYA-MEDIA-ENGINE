@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -32,6 +33,30 @@ def _photo_hash(path: Path, result: InspectionResult) -> ContentHashes:
         decoded_content=pixels.hexdigest(),
         icc_sha256=hashlib.sha256(icc).hexdigest() if isinstance(icc, bytes) else None,
     )
+
+
+_STREAMHASH_V1 = re.compile(r"(\d+),[av],SHA256=([0-9a-f]{64})", re.IGNORECASE)
+_STREAMHASH_V2 = re.compile(r"(\d+),\s*\d+,\s*([0-9a-f]{64})(?:,.*)?", re.IGNORECASE)
+
+
+def parse_streamhash(output: bytes, count: int) -> dict[str, str]:
+    """Read the FFmpeg streamhash v1 and v2 text formats."""
+    lines = output.decode("ascii").splitlines()
+    version_two = "#version: 2" in lines
+    pattern = _STREAMHASH_V2 if version_two else _STREAMHASH_V1
+    if version_two and "#hash: SHA256" not in lines:
+        raise ValueError("Unexpected stream hash algorithm")
+    hashes: dict[str, str] = {}
+    for line in lines:
+        if version_two and line.startswith("#"):
+            continue
+        match = pattern.fullmatch(line)
+        if match is None or match[1] in hashes:
+            raise ValueError("Invalid or duplicate stream hash")
+        hashes[match[1]] = match[2].lower()
+    if hashes.keys() != {str(index) for index in range(count)}:
+        raise ValueError("Missing stream hashes")
+    return hashes
 
 
 def _video_hash(path: Path, result: InspectionResult, settings: Settings) -> ContentHashes:
@@ -98,15 +123,13 @@ def _video_hash(path: Path, result: InspectionResult, settings: Settings) -> Con
             ErrorCode.VERIFICATION_FAILED, "Не удалось проверить хеши медиапотоков."
         )
     try:
-        streams = dict(line.split("=", 1) for line in hashes.stdout.decode("ascii").splitlines())
+        streams = parse_streamhash(hashes.stdout, count)
         rows = json.loads(extra.stdout)["streams"]
         extradata = {
             int(row["index"]): row["extradata_hash"] for row in rows if "extradata_hash" in row
         }
-        if len(streams) != count or len(rows) != count:
+        if len(rows) != count:
             raise ValueError("Missing stream hashes")
-        if any(len(value) != 64 or int(value, 16) < 0 for value in streams.values()):
-            raise ValueError("Invalid SHA-256")
     except (ValueError, TypeError, KeyError) as exc:
         raise InspectionError(
             ErrorCode.VERIFICATION_FAILED, "Хеши потоков имеют неверный формат."

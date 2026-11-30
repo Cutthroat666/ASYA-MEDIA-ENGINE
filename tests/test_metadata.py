@@ -148,7 +148,7 @@ def test_photo_read_formats(tmp_path: Path, extension: str) -> None:
 def test_video_read_and_verified_write(tmp_path: Path, extension: str) -> None:
     video = tmp_path / f"sample.{extension}"
     codec = "libvpx-vp9" if extension == "webm" else "libx264"
-    audio_codec = "libopus" if extension == "webm" else "aac"
+    audio_codec = "libvorbis" if extension == "webm" else "aac"
     subprocess.run(
         [
             "ffmpeg",
@@ -180,6 +180,9 @@ def test_video_read_and_verified_write(tmp_path: Path, extension: str) -> None:
     if extension in {"webm", "mkv"}:
         report = engine.inspect(video)
         assert report.inspection.video is not None
+        assert report.inspection.video.audio_streams[0].codec == (
+            "vorbis" if extension == "webm" else "aac"
+        )
         assert any(tag.name.lower() == "title" for tag in report.tags)
         with pytest.raises(InspectionError) as caught:
             engine.process(video, request, output=output)
@@ -367,3 +370,18 @@ def test_png_clean_selected_gps(tmp_path: Path) -> None:
     assert result.after is not None and not any(
         tag.name == "GPSLatitude" for tag in result.after.tags
     )
+
+
+@pytest.mark.parametrize(
+    "fixture",
+    [
+        "0,v,SHA256={digest}\n1,a,SHA256={digest}\n",
+        "#format: stream checksums\n#version: 2\n#hash: SHA256\n"
+        "#stream#, size, hash\n0,         123, {digest}\n1,          45, {digest}\n",
+    ],
+)
+def test_streamhash_accepts_both_ffmpeg_output_versions(fixture: str) -> None:
+    from asya_media_engine.metadata.verification import parse_streamhash
+
+    digest = "e" * 64
+    assert parse_streamhash(fixture.format(digest=digest).encode(), 2) == {"0": digest, "1": digest}
