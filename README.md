@@ -82,3 +82,46 @@ uv run --locked asya-media inspect video.mp4 --deep --output report.json
 - [Дорожная карта](ROADMAP.md), [статус](PROGRESS.md) и [результаты проверок](TEST_REPORT.md)
 - [Продолжение в Codex Local](HANDOFF.md) и [инструкции для агентов](AGENTS.md)
 - [Безопасность](SECURITY.md) и [журнал изменений](CHANGELOG.md)
+
+## Metadata Engine
+
+Установите ExifTool для команд `metadata`. Для базового `inspect` он остаётся
+необязательным. На Debian и Ubuntu установите `libimage-exiftool-perl` через APT.
+На Windows скачайте 64-битную сборку с официального сайта ExifTool, распакуйте её,
+переименуйте `exiftool(-k).exe` в `exiftool.exe` и сохраните соседний каталог
+`exiftool_files`. Добавьте каталог в PATH или задайте `ASYA_EXIFTOOL` в `.env`
+путём к самому исполняемому файлу. Проверьте `exiftool -ver` и `asya-media doctor`.
+[ExifTool — загрузки и инструкции](https://exiftool.org/)
+
+| Медиа | Чтение | Редактирование и очистка |
+|---|---|---|
+| JPEG | EXIF, GPS, XMP, IPTC, ICC, JFIF, доступные MakerNotes | Авторство и редакционные поля XMP, выбранные EXIF/XMP GPS и серийные номера |
+| PNG | PNG-теги, ICC, XMP, доступные EXIF | Редакторские поля и выбранные EXIF/XMP GPS для статических PNG |
+| WebP, TIFF | Нативные поля, доступные EXIF, ICC и XMP | Только чтение |
+| MP4, MOV | QuickTime, поля устройства, координаты, XMP, теги контейнера и потоков | Редакторские поля XMP и выбранные QuickTime/XMP GPS |
+| WebM, MKV | Доступные поля Matroska, контейнера и потоков | Только чтение |
+
+Операции для файлов с признаками подписанного происхождения блокируются. Запись
+требует файловой системы с поддержкой жёстких ссылок и безопасного выходного каталога.
+Для MP4 и MOV запись поддержана для контейнеров с проверяемыми аудио- и видеопотоками.
+
+```text
+uv run --locked asya-media metadata inspect photo.jpg --json
+uv run --locked asya-media metadata inspect video.mp4 --short --json
+uv run --locked asya-media metadata clean photo.jpg --gps --device-ids --output cleaned.jpg
+uv run --locked asya-media metadata clean video.mp4 --gps --output cleaned.mp4
+uv run --locked asya-media metadata clean video.mp4 --dry-run
+uv run --locked asya-media metadata edit photo.jpg --author "Asya Lanskaya" --description "Synthetic portrait" --output edited.jpg
+uv run --locked asya-media metadata diff original.mp4 processed.mp4 --short --json
+uv run --locked asya-media metadata capabilities
+```
+
+`clean` без параметров выбора планирует удаление известных GPS-полей. Для JPEG
+`--device-ids` выбирает серийные номера, а оба флага вместе выбирают обе группы.
+Для `edit` доступны `--author`, `--description`, `--title`, повторяемый `--keyword`,
+`--project-id`, редакционная локация через `--editorial` и корректировка подтверждённой
+даты съёмки через `--confirmed-captured-at` со смещением UTC. Пример
+даты — `2024-08-02T12:00:00-07:00`. Редакционная локация записывается в XMP Coverage.
+`--short --json` скрывает значения и имена тегов. Полный JSON храните локально,
+поскольку он может содержать GPS, серийные номера и другие персональные сведения.
+Примеры реального JSON и diff приведены в [TEST_REPORT.md](TEST_REPORT.md).

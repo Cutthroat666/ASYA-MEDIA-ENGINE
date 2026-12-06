@@ -9,13 +9,18 @@ from uuid import UUID
 from pydantic import JsonValue
 
 from .inspector.models import InspectionDepth, InspectionResult
+from .metadata.models import (
+    ExtendedMetadataSnapshot,
+    MetadataDiff,
+    MetadataEditRequest,
+    MetadataProcessingResult,
+)
 from .models import (
     EditorialProfile,
     MediaSource,
     ProcessingManifest,
     ProcessingPlan,
     ProcessingRequest,
-    Provenance,
     QualityReport,
 )
 
@@ -27,11 +32,18 @@ class MediaInspector(Protocol):
 
 
 class MetadataEngine(Protocol):
-    def inspect(self, source: Path) -> Provenance: ...
+    def inspect(self, source: Path) -> ExtendedMetadataSnapshot: ...
 
-    def rewrite(
-        self, source: Path, output: Path, provenance: Provenance, *, remove_personal: bool
-    ) -> None: ...
+    def diff(self, source: Path, result: Path) -> MetadataDiff: ...
+
+    def process(
+        self,
+        source: Path,
+        request: MetadataEditRequest,
+        *,
+        output: Path | None = None,
+        dry_run: bool = False,
+    ) -> MetadataProcessingResult: ...
 
 
 class MediaProcessor(Protocol):

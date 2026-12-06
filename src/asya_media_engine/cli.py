@@ -19,6 +19,8 @@ from .inspector.input import local_path, path_stat
 from .inspector.models import InspectionDepth, InspectionResult
 from .inspector.service import LocalMediaInspector
 from .inspector.tools import tool_version
+from .metadata.adapter import ExifToolAdapter
+from .metadata.cli import register, run_metadata
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -30,6 +32,7 @@ def _parser() -> argparse.ArgumentParser:
     inspect.add_argument("--json", action="store_true", help="Вывести JSON")
     inspect.add_argument("--output", type=Path, help="Сохранить JSON в новый файл")
     commands.add_parser("doctor", help="Проверить локальное окружение")
+    register(commands.add_parser("metadata", help="Читать и редактировать метаданные"))
     return parser
 
 
@@ -118,6 +121,10 @@ def _doctor(settings: Settings) -> int:
         except InspectionError as exc:
             print(f"{label}: [{exc.code}] {exc}")
             checks[label] = False
+    try:
+        print(f"ExifTool (для metadata): {ExifToolAdapter(settings).version()}")
+    except InspectionError as exc:
+        print(f"ExifTool (для metadata): [{exc.code}] {exc}")
     for label, success in checks.items():
         print(f"{label}: {'OK' if success else 'проверка не пройдена'}")
     return 0 if all(checks.values()) else 3
@@ -137,6 +144,8 @@ def main(argv: list[str] | None = None) -> int:
             ) from exc
         if args.command == "doctor":
             return _doctor(settings)
+        if args.command == "metadata":
+            return run_metadata(args, settings)
         depth = InspectionDepth.DEEP if args.deep else InspectionDepth.FAST
         result = LocalMediaInspector(settings).inspect(args.source, depth=depth)
         rendered = result.model_dump_json(indent=2)
